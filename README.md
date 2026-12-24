@@ -1,5 +1,13 @@
-# Security bot
-Node 22.13+; npm install; copy .env.example to .env; set DISCORD_TOKEN and optionally OWNER_ID (your own Discord ID); npm start.
-Enable Message Content and Server Members privileged intents in the Discord developer portal. Invite the bot with only the permissions needed for your commands (manage channels, roles, messages, moderate members, kick, ban, view audit log, manage server for invite tracking). Place its role above managed roles. Never share the token. Railway: set variables and mount a volume at /data, set DATA_DIR=/data, start command npm start.
-All replies are public in the command channel. -help lists commands. Server owner controls delegated owners. -wl grants trusted access but ordinary trusted users also need Manage Server unless a command-specific role is configured. -restrict command @role or off. Security configuration is owner-only. -config displays settings; change with -module on/off. All bot responses use Discord Components V2 containers, separators and quoted text. No emojis or regular embeds. Set the bot avatar/name in Discord developer portal.
-Limitations: antinuke, antiraid and antibot are alert-only, not automatic punishments. Quarantine removes editable roles but does not override everyone or unmanaged permissions. Clean/lock affect everyone overwrite, not explicit role allows. Invite counts are estimates from observed invite changes. Inactivity starts with observed messages. Audit uses latest 100 Discord entries. Config is text-based, not interactive. Temporary actions retry on failure. Test on a private server before production; channel reset deletes messages permanently. No live Discord testing performed.
+# Security Bot V2
+
+## Railway deployment
+- Runtime: Node.js 22.13+
+- Start command: `npm start`
+- Required variable: `DISCORD_TOKEN`
+- Optional variable: `OWNER_ID` (the Discord server owner is always recognized)
+- Set `DATA_DIR=/data` and attach a Railway volume mounted at `/data` to persist SQLite data and panic backups.
+
+Enable Server Members Intent, Message Content Intent, and the required moderation intents in the Discord Developer Portal. The bot needs Manage Roles and Manage Channels, and its highest role must be above roles it needs to remove or restore.
+
+## Emergency panic
+`-panic` and `-unpanic` are restricted to the actual Discord server owner. Both require confirmation. Panic stores member role IDs and channel permission overwrites in SQLite before applying restrictions. It then denies View Channel to @everyone and removes bot-manageable roles from members (excluding the server owner and bot). `-unpanic` restores the saved channel overwrites and saved roles. Members with Administrator permission and the server owner can still bypass channel visibility restrictions, as enforced by Discord. Managed roles, roles above the bot, and members who leave may not be restorable. Keep the Railway volume attached and do not delete the database while panic is active.
