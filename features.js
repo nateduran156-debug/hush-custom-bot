@@ -77,7 +77,7 @@ module.exports = function installFeatures(client) {
   }
 
   const defs=[
-    ['vanity','Configure custom-status vanity rewards','args','set text; strict on/off; role add/remove/list; message add/remove/view/variables; scan; diagnose; reset'],
+    ['vanity','Configure custom-status vanity rewards','args','Vanity settings and actions'],
     ['warn','Warn a member','args','@user reason'],['warnings','View warnings','args','@user'],['clearwarnings','Clear warnings','args','@user'],
     ['slowmode','Set channel slowmode','args','seconds (0-21600)'],['nick','Change a nickname','args','@user nickname'],
     ['roleadd','Add a role to a member','args','@user @role'],['roleremove','Remove a role','args','@user @role'],
