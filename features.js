@@ -84,7 +84,10 @@ module.exports = function installFeatures(client) {
     ['poll','Create a poll','args','Question | option 1 | option 2 (up to 5 options)'],
     ['announce','Send a black announcement embed','args','Title | message'],['serverinfo','Show server information','args','No arguments'],
     ['roleinfo','Show role information','args','@role'],['snipe','Show last deleted message','args','No arguments'],
-    ['editsnipe','Show last edited message','args','No arguments'],['avatar','Show a member avatar','args','@user optional']
+    ['editsnipe','Show last edited message','args','No arguments'],['avatar','Show a member avatar','args','@user optional'],
+    ['timeout','Timeout a member','args','@user 10m reason'],['kick','Kick a member','args','@user reason'],['ban','Ban a member','args','@user reason'],['purge','Delete recent messages','args','number (1-100)'],
+    ['lock','Lock this channel','args','No arguments'],['unlock','Unlock this channel','args','No arguments'],['userinfo','Show member information','args','@user optional'],['membercount','Show server member count','args','No arguments'],['ping','Show bot latency','args','No arguments'],
+    ['coinflip','Flip a coin','args','No arguments'],['dice','Roll dice','args','number of sides (2-1000)'],['8ball','Ask the magic 8-ball','args','question']
   ];
   const slash=defs.map(d=>new SlashCommandBuilder().setName(d[0]).setDescription(d[1]).addStringOption(o=>o.setName(d[2]).setDescription(d[3]).setRequired(false)).toJSON());
 
@@ -115,6 +118,43 @@ module.exports = function installFeatures(client) {
     if(name==='roleinfo'){const r=await g.roles.fetch(parseId(a[0]));return reply({embeds:[embed('Role: '+r.name,'ID: '+r.id+'\nMembers: '+r.members.size+'\nPosition: '+r.position+'\nColor: '+r.hexColor+'\nMentionable: '+r.mentionable+'\nHoisted: '+r.hoist)]});}
     if(name==='snipe'||name==='editsnipe'){const x=state(g)[name==='snipe'?'snipes':'editSnipes'][ch.id];if(!x)throw Error('Nothing captured in this channel yet.');return reply({embeds:[embed(name==='snipe'?'Deleted message':'Edited message','Author: '+x.author+'\nBefore: '+(x.before||'')+'\nAfter: '+(x.after||''))]});}
     if(name==='avatar'){const t=a[0]?await g.members.fetch(parseId(a[0])).catch(()=>null):actor;if(!t)throw Error('Member not found.');return reply({embeds:[embed(t.user.tag+' avatar',t.displayAvatarURL({size:1024}))]});}
+    if(name==='timeout'||name==='kick'||name==='ban'){
+      const required=name==='timeout'?P.ModerateMembers:name==='kick'?P.KickMembers:P.BanMembers;
+      perm(actor,required,name==='timeout'?'Moderate Members':name==='kick'?'Kick Members':'Ban Members');
+      const t=await member(g,a[0]);
+      if(t.id===g.ownerId||t.id===user.id||!t.manageable||t.roles.highest.comparePositionTo(actor.roles.highest)>=0)throw Error('That member is protected or cannot be managed.');
+      let reason='No reason provided';
+      if(name==='timeout'){
+        const m=/^(\d+[smhd])$/.exec(a[1]||'');
+        if(!m)throw Error('Use timeout @user 10m reason (max Discord timeout: 28 days).');
+        const ms=({s:1000,m:60000,h:3600000,d:86400000})[m[1].slice(-1)]*Number(m[1].slice(0,-1));
+        if(ms>28*86400000)throw Error('Timeout cannot exceed 28 days.');
+        reason=a.slice(2).join(' ')||reason;await t.timeout(ms,reason);
+      } else {
+        reason=a.slice(1).join(' ')||reason;
+        if(name==='kick')await t.kick(reason);else await g.members.ban(t,{reason,deleteMessageSeconds:0});
+      }
+      return reply({embeds:[embed(name+' complete',t.user.tag+'\nReason: '+reason)]});
+    }
+    if(name==='purge'){
+      perm(actor,P.ManageMessages,'Manage Messages');
+      const n=Number(a[0]);if(!Number.isInteger(n)||n<1||n>100)throw Error('Choose 1-100 messages.');
+      const deleted=await ch.bulkDelete(n,true);return reply({embeds:[embed('Messages removed',String(deleted.size)+' messages.')]});
+    }
+    if(name==='lock'||name==='unlock'){
+      perm(actor,P.ManageChannels,'Manage Channels');
+      await ch.permissionOverwrites.edit(g.roles.everyone,{SendMessages:name==='unlock'?null:false});
+      return reply({embeds:[embed(name==='lock'?'Channel locked':'Channel unlocked',ch.toString())]});
+    }
+    if(name==='userinfo'){
+      const t=a[0]?await member(g,a[0]):actor;
+      return reply({embeds:[embed(t.user.tag,'ID: '+t.id+'\nCreated: <t:'+Math.floor(t.user.createdTimestamp/1000)+':D>\nJoined: '+(t.joinedTimestamp?'<t:'+Math.floor(t.joinedTimestamp/1000)+':D>':'Unknown')+'\nRoles: '+t.roles.cache.filter(r=>r.id!==g.id).size)]});
+    }
+    if(name==='membercount')return reply({embeds:[embed('Member count',String(g.memberCount)+' members')]});
+    if(name==='ping')return reply({embeds:[embed('Pong',String(client.ws.ping)+' ms')]});
+    if(name==='coinflip')return reply({embeds:[embed('Coin flip',Math.random()<0.5?'Heads':'Tails')]});
+    if(name==='dice'){const sides=Number(a[0]||6);if(!Number.isInteger(sides)||sides<2||sides>1000)throw Error('Choose 2-1000 sides.');return reply({embeds:[embed('Dice roll',String(1+Math.floor(Math.random()*sides))+' / '+sides)]});}
+    if(name==='8ball'){if(!raw)throw Error('Ask a question.');const answers=['It is certain.','Without a doubt.','Yes — definitely.','Most likely.','Signs point to yes.','Ask again later.','Cannot predict now.','Don’t count on it.','My sources say no.','Very doubtful.'];return reply({embeds:[embed('8ball',answers[Math.floor(Math.random()*answers.length)])]});}
   }
 
   client.on('messageDelete',m=>{if(!m.guild||m.author?.bot||!m.content)return;state(m.guild).snipes[m.channel.id]={author:m.author.tag,after:m.content.slice(0,1500)};save(m.guild);});
