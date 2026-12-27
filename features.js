@@ -174,7 +174,7 @@ module.exports = function installFeatures(client) {
   client.on('interactionCreate',async i=>{
     if(!i.isChatInputCommand()||!defs.some(d=>d[0]===i.commandName))return;
     await i.deferReply({ephemeral:true});
-    try{await handle(i.commandName,i.options.getString('args')||'',{guild:i.guild,member:i.member,user:i.user,channel:i.channel},p=>i.editReply(p));}
+    try{const actor=i.guild?await i.guild.members.fetch(i.user.id):null;await handle(i.commandName,i.options.getString('args')||'',{guild:i.guild,member:actor,user:i.user,channel:i.channel},p=>i.editReply(p));}
     catch(e){await i.editReply({embeds:[embed('Unable to complete',e.message)]}).catch(()=>{});}
   });
   client.once('clientReady',async()=>{
