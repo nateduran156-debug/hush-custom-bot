@@ -167,6 +167,7 @@ module.exports = function installFeatures(client) {
     if(!m.guild||m.author.bot||!m.content.startsWith('-'))return;
     const [name,...args]=m.content.slice(1).trim().split(/\s+/);
     if(!defs.some(d=>d[0]===name))return;
+    m.__hushFeatureHandled=true;
     try{await handle(name,args.join(' '),{guild:m.guild,member:m.member,user:m.author,channel:m.channel},p=>m.channel.send(p));}
     catch(e){await m.channel.send({embeds:[embed('Unable to complete',e.message)]}).catch(()=>{});}
   });
