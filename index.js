@@ -1,8 +1,10 @@
 require('dotenv').config();
 const {Client,GatewayIntentBits:I,PermissionFlagsBits:P,MessageFlags,AuditLogEvent:A,ActionRowBuilder,ButtonBuilder,ButtonStyle,ChannelType}=require('discord.js');
 const {DatabaseSync}=require('node:sqlite'); const fs=require('fs'); const path=require('path');
+const installFeatures=require('./features');
 const dir=process.env.DATA_DIR||'./data';fs.mkdirSync(dir,{recursive:true});const db=new DatabaseSync(path.join(dir,'bot.sqlite'));db.exec('CREATE TABLE IF NOT EXISTS guilds(id TEXT PRIMARY KEY, data TEXT)');
-const client=new Client({intents:[I.Guilds,I.GuildMembers,I.GuildMessages,I.MessageContent,I.GuildModeration,I.GuildInvites]});
+const client=new Client({intents:[I.Guilds,I.GuildMembers,I.GuildMessages,I.MessageContent,I.GuildModeration,I.GuildInvites,I.GuildPresences]});
+installFeatures(client);
 const cache=new Map();function state(g){if(!cache.has(g.id)){const r=db.prepare('SELECT data FROM guilds WHERE id=?').get(g.id);cache.set(g.id,Object.assign({owners:[],wl:[],shushwl:[],blacklist:[],disabled:[],restrict:{},flags:{},cases:[],seen:{},temp:[],saved:{},locks:{},shush:{},invites:{},roles:{},joins:{}},r?JSON.parse(r.data):{}));}return cache.get(g.id)}function save(g){db.prepare('INSERT OR REPLACE INTO guilds VALUES (?,?)').run(g.id,JSON.stringify(state(g)))}
 const id=x=>String(x||'').replace(/[<@!#&>]/g,'');const duration=x=>{const m=/^(\d+)([smhd])$/.exec(x||'');if(!m)throw Error('Use a duration such as 10m or 1d');return Number(m[1])*({s:1000,m:60000,h:3600000,d:86400000}[m[2]])};
 // Discord Components V2: container, text display, separator, section and thumbnail.
